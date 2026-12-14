@@ -2120,11 +2120,11 @@
                 return 5;
             }
             // Rhythm-aware phase labels: do not report a sinus P wave when none is present.
-            if (['afib','vfib','vt','tdp','svt','aflutter'].includes(currentScenario)) {
+            if (['afib','vfib','vt','pvt','tdp','svt','aflutter'].includes(currentScenario)) {
                 if (currentScenario === 'vfib') return 2; // disorganized ventricular activity; normal calipers do not apply
                 const absT = continuousCycleCount * 800 + t;
                 const period = currentScenario === 'afib' ? 1600 : 800;
-                const offsets = currentScenario === 'afib' ? [155,590,885,1235] : currentScenario === 'svt' ? [245,625] : currentScenario === 'vt' ? [250,650] : currentScenario === 'aflutter' ? [225,625] : [120,520];
+                const offsets = currentScenario === 'afib' ? [155,590,885,1235] : currentScenario === 'svt' ? [245,625] : (currentScenario === 'vt' || currentScenario === 'pvt') ? [250,650] : currentScenario === 'aflutter' ? [225,625] : [120,520];
                 const base = Math.floor(absT / period) * period;
                 let age = Infinity;
                 for (const cb of [base-period,base,base+period]) for (const off of offsets) { const a=absT-(cb+off); if (a>=0 && a<age) age=a; }
@@ -2742,6 +2742,33 @@
                     ]
                 }
             },
+            pvt: {
+                cat: 'acls', hr: 188, stripDefault: true,
+                ar: {
+                    name: 'تسرع القلب البطيني بلا نبض (Pulseless VT - pVT)',
+                    summary: 'نفس الشكل الكهربائي للتسرع البطيني (QRS عريض ومنتظم بسرعة نحو 188/دقيقة)، لكن البطينين لا يجدان وقتاً كافياً للامتلاء بالدم فلا يوجد ضخ فعّال ولا نبض محسوس: هذا توقف قلب قابل للصدمة ويعامل كالرجفان البطيني!',
+                    phases: [
+                        'في التسرع البطيني بلا نبض (pVT): تنطلق الشرارة من عضلة البطين مباشرة وليس من الأذينين (الأذينان منفصلان كهربائياً).',
+                        'في المرحلة 2: لا تمر النبضة عبر عقدة AV، بل تبدأ مباشرة في جدار البطين.',
+                        'الخلل الخطير في المرحلة 3 (مركب QRS عريض جداً > 0.14s): لأن البؤرة البطينية تنشر الكهرباء ببطء شديد من خلية عضلية لخلية أخرى خارج ألياف بركنجي السريعة، يتسع مركب QRS بشكل كبير ويأخذ شكلاً موحداً (Monomorphic) وسريعاً.',
+                        'المرحلة 4 (الفرق الجوهري عن VT): لا يوجد انقباض فعّال ولا ضخ للدم رغم النشاط الكهربائي السريع، فينعدم الناتج القلبي ويغيب النبض!',
+                        'المرحلة 5: موجة T كبيرة ومعاكسة لاتجاه مركب QRS العريض.',
+                        'المرحلة 6 (بروتوكول ACLS ⚡): توقف قلب قابل للصدمة! ابدأ الإنعاش القلبي الرئوي (CPR) فوراً مع صدمة كهربائية غير متزامنة (Defibrillation) دون تأخير.'
+                    ]
+                },
+                en: {
+                    name: 'Pulseless Ventricular Tachycardia (pVT)',
+                    summary: 'Same electrical pattern as monomorphic VT (wide, regular QRS at ~188 bpm), but the ventricles cannot fill adequately at this rate, so there is no effective ejection and no palpable pulse. A shockable cardiac arrest rhythm treated like VFib!',
+                    phases: [
+                        'In pVT: Impulse originates inside the ventricular myocardium (AV dissociation).',
+                        'In Phase 2: AV node is bypassed completely.',
+                        'CRITICAL HALLMARK IN PHASE 3 (Wide Monomorphic QRS): Ectopic ventricular impulse spreads slowly cell-to-cell outside the His-Purkinje highway, generating a very wide, bizarre QRS complex.',
+                        'In Phase 4 (KEY DIFFERENCE FROM VT): No effective contraction or ejection despite rapid electrical activity, so cardiac output is zero and there is no pulse!',
+                        'In Phase 5: Discordant T wave opposite the wide QRS.',
+                        'In Phase 6 (ACLS Protocol ⚡): Shockable cardiac arrest! Start CPR immediately and deliver an unsynchronized defibrillation shock without delay.'
+                    ]
+                }
+            },
             tdp: {
                 cat: 'acls', hr: 210, stripDefault: true,
                 ar: {
@@ -3035,6 +3062,12 @@
                 primary: 'all', secondary: [],
                 summary: { ar: 'التسرّع البطيني: تسرّع واسع المركبات؛ قد يحدث انفصال AV أو ضربات التقاط/اندماج بحسب الحالة.', en: 'Ventricular tachycardia: wide-complex tachycardia; AV dissociation or capture/fusion beats may occur depending on the case.' },
                 primaryText: { ar: 'تسرّع واسع المركبات (Wide-complex tachycardia).', en: 'Wide-complex tachycardia.' }, secondaryText: { ar: '', en: '' },
+                otherText: { ar: 'المركبات البطينية العريضة ظاهرة في هذا الاتجاه.', en: 'Wide ventricular complexes are visible in this lead.' }
+            },
+            pvt: {
+                primary: 'all', secondary: [],
+                summary: { ar: 'التسرّع البطيني بلا نبض: نفس شكل التسرّع واسع المركبات على التخطيط، لكن لا يوجد نبض محسوس ولا ناتج قلبي؛ يُعامل كتوقف قلب قابل للصدمة.', en: 'Pulseless ventricular tachycardia: the same wide-complex tachycardia pattern on the ECG, but with no palpable pulse or cardiac output; treated as a shockable cardiac arrest.' },
+                primaryText: { ar: 'تسرّع واسع المركبات (Wide-complex tachycardia) بلا نبض.', en: 'Pulseless wide-complex tachycardia.' }, secondaryText: { ar: '', en: '' },
                 otherText: { ar: 'المركبات البطينية العريضة ظاهرة في هذا الاتجاه.', en: 'Wide ventricular complexes are visible in this lead.' }
             },
             tdp: {
@@ -3574,7 +3607,7 @@
             if (t >= 95 && t <= 195) {
                 if (sc === 'afib') {
                     atrialContract = 0.035 * Math.sin(t * 0.65);
-                } else if (sc !== 'vfib' && sc !== 'vt' && sc !== 'tdp') {
+                } else if (sc !== 'vfib' && sc !== 'vt' && sc !== 'pvt' && sc !== 'tdp') {
                     atrialContract = 0.18 * Math.sin(((t - 95) / 100) * Math.PI);
                 }
             }
@@ -3788,7 +3821,7 @@
                 const env = Math.sin((absMs % 1600) / 1600 * Math.PI * 2);
                 return 1.45 * env * Math.sin(absMs * 0.055) * (grp === 'avr' ? -0.8 : 1);
             }
-            if (scenario === 'vt') {
+            if ((scenario === 'vt' || scenario === 'pvt')) {
                 const vt1 = gPulse(t, 250, 48, 1.65) - gPulse(t, 340, 42, 0.85) - gPulse(t, 500, 55, 0.55);
                 const vt2 = gPulse(t, 650, 48, 1.55) - gPulse(t, 735, 42, 0.80);
                 return (vt1 + vt2) * (grp === 'avr' ? -0.85 : (leadId === 'V1' ? -0.8 : 1));
@@ -4088,7 +4121,7 @@
             }
 
             // 5. Wave Peak Labels & Calipers
-            const rhythmWithoutStandardCalipers = ['afib', 'vfib', 'vt', 'tdp', 'aflutter', 'svt'].includes(currentScenario);
+            const rhythmWithoutStandardCalipers = ['afib', 'vfib', 'vt', 'pvt', 'tdp', 'aflutter', 'svt'].includes(currentScenario);
             const caliperOffset = stripMode ? Math.floor(scanTime / 800) * 800 : 0;
             const droppedStripBeat = stripMode && ((currentScenario === 'avb2_1' || currentScenario === 'avb2_2') && Math.floor(scanTime / 800) % 3 === 2 || currentScenario === 'avb_highgrade' && Math.floor(scanTime / 800) % 3 !== 0);
             if (document.getElementById('toggle-calipers').checked && !rhythmWithoutStandardCalipers && !droppedStripBeat) {
@@ -4108,10 +4141,10 @@
                     ecgCtx.font = 'bold 12px Cairo, Inter';
                     ecgCtx.fillText(txt, x - 6, y);
                 };
-                if (!['afib', 'vfib', 'vt', 'tdp', 'aflutter', 'svt'].includes(currentScenario)) {
+                if (!['afib', 'vfib', 'vt', 'pvt', 'tdp', 'aflutter', 'svt'].includes(currentScenario)) {
                     labelWave(currentScenario === 'avb1' ? 65 : 115, 'P', '#fbbf24', -10);
                 }
-                if (!['vfib', 'vt', 'tdp', 'afib', 'aflutter', 'svt'].includes(currentScenario)) {
+                if (!['vfib', 'vt', 'pvt', 'tdp', 'afib', 'aflutter', 'svt'].includes(currentScenario)) {
                     labelWave(226, 'Q', '#f87171', 16);
                     labelWave(245, 'R', '#38bdf8', -10);
                     if (currentScenario === 'lbbb') labelWave(288, "R'", '#38bdf8', -10);
@@ -4164,9 +4197,9 @@
             }
             if ((sc === 'avb2_1' && continuousCycleCount % 3 === 2) || (sc === 'avb3' && continuousCycleCount % 2 === 1)) return restV;
             const absT = continuousCycleCount*800 + t;
-            if (['afib','svt','vt','tdp','aflutter'].includes(sc)) {
+            if (['afib','svt','vt','pvt','tdp','aflutter'].includes(sc)) {
                 const period=sc==='afib'?1600:800, base=Math.floor(absT/period)*period;
-                const offsets=sc==='afib'?[155,590,885,1235]:sc==='svt'?[245,625]:sc==='vt'?[250,650]:sc==='aflutter'?[225,625]:[120,520];
+                const offsets=sc==='afib'?[155,590,885,1235]:sc==='svt'?[245,625]:(sc==='vt' || sc === 'pvt')?[250,650]:sc==='aflutter'?[225,625]:[120,520];
                 let age=Infinity;
                 for(const cb of [base-period,base,base+period]) for(const off of offsets){const a=absT-(cb+off);if(a>=0&&a<age)age=a;}
                 if(age===Infinity||age>390) return restV;
@@ -4193,7 +4226,7 @@
         }
 
         function getMechanicalTension(t, sc) {
-            if (sc === 'pea' || sc === 'vfib') return 0;
+            if (sc === 'pea' || sc === 'vfib' || sc === 'pvt') return 0;
             if (sc === 'avb2_2' || sc === 'avb_highgrade') {
                 const beat = Math.floor((continuousCycleCount * 800 + t) / 800);
                 const conducted = sc === 'avb2_2' ? (beat % 3 !== 2) : (beat % 3 === 0);
@@ -4201,9 +4234,9 @@
             }
             if (sc === 'avb2_1' && (continuousCycleCount % 3 === 2)) return 0;
             if (sc === 'avb3' && (continuousCycleCount % 2 === 1)) return 0;
-            if (['afib','svt','vt','tdp','aflutter'].includes(sc)) {
+            if (['afib','svt','vt','pvt','tdp','aflutter'].includes(sc)) {
                 const absT=continuousCycleCount*800+t, period=sc==='afib'?1600:800, base=Math.floor(absT/period)*period;
-                const offsets=sc==='afib'?[155,590,885,1235]:sc==='svt'?[245,625]:sc==='vt'?[250,650]:sc==='aflutter'?[225,625]:[120,520];
+                const offsets=sc==='afib'?[155,590,885,1235]:sc==='svt'?[245,625]:(sc==='vt' || sc === 'pvt')?[250,650]:sc==='aflutter'?[225,625]:[120,520];
                 let age=Infinity; for(const cb of [base-period,base,base+period]) for(const off of offsets){const a=absT-(cb+off);if(a>=0&&a<age)age=a;}
                 if(age>390||age===Infinity) return 0;
                 t=255+age;
@@ -4228,10 +4261,10 @@
             let t = currentTime;
             const droppedVentricularBeat = (currentScenario === 'avb2_1' && continuousCycleCount % 3 === 2) || (currentScenario === 'avb3' && continuousCycleCount % 2 === 1) || (currentScenario === 'avb2_2' && continuousCycleCount % 3 === 2) || (currentScenario === 'avb_highgrade' && continuousCycleCount % 3 !== 0);
             const vfib = currentScenario === 'vfib';
-            if (['afib','svt','vt','tdp','aflutter'].includes(currentScenario) && !vfib) {
+            if (['afib','svt','vt','pvt','tdp','aflutter'].includes(currentScenario) && !vfib) {
                 const absT=continuousCycleCount*800+currentTime;
                 const period=currentScenario==='afib'?1600:800;
-                const offsets=currentScenario==='afib'?[155,590,885,1235]:currentScenario==='svt'?[245,625]:currentScenario==='vt'?[250,650]:currentScenario==='aflutter'?[225,625]:[120,520];
+                const offsets=currentScenario==='afib'?[155,590,885,1235]:currentScenario==='svt'?[245,625]:(currentScenario==='vt' || currentScenario === 'pvt')?[250,650]:currentScenario==='aflutter'?[225,625]:[120,520];
                 const base=Math.floor(absT/period)*period; let age=Infinity;
                 for(const cb of [base-period,base,base+period]) for(const off of offsets){const a=absT-(cb+off);if(a>=0&&a<age)age=a;}
                 t=(age<=390)?218+age:0;
@@ -4690,7 +4723,7 @@
                 'انقباض الأذينين لدفع الدم للبطينين',
                 'اكتمال امتلاء البطينين بالدم',
                 'بداية التحفيز الكهربائي للبطينين عبر هيس وبركنجي',
-                (currentScenario === 'pea' || currentScenario === 'vfib') ? 'توقف الانقباض الميكانيكي!' : 'ذروة انقباض البطينين وضخ الدم في الأبهر',
+                (currentScenario === 'pea' || currentScenario === 'vfib' || currentScenario === 'pvt') ? 'توقف الانقباض الميكانيكي!' : 'ذروة انقباض البطينين وضخ الدم في الأبهر',
                 'ارتخاء عضلة البطينين',
                 'انبساط وامتلاء هادئ للقلب'
             ];
@@ -4698,7 +4731,7 @@
                 'Atrial Contraction (Atrial Kick)',
                 'Complete Ventricular Filling',
                 'His-Purkinje Ventricular Activation',
-                (currentScenario === 'pea' || currentScenario === 'vfib') ? 'Zero Mechanical Contraction!' : 'Peak Ventricular Systolic Ejection',
+                (currentScenario === 'pea' || currentScenario === 'vfib' || currentScenario === 'pvt') ? 'Zero Mechanical Contraction!' : 'Peak Ventricular Systolic Ejection',
                 'Ventricular Relaxation',
                 'Passive Diastolic Filling'
             ];
@@ -5297,6 +5330,7 @@
                         });
                         break;
                     case 'vt':
+                    case 'pvt':
                         base = 'vtfocus';
                         [205, 605].forEach(s => {
                             E(pul(P.VT_FOCUS, s - 10, s + 10, RED, 'vtfocus', 'flare'));
@@ -5758,6 +5792,8 @@
                 svt:      { ar: ['مخفية داخل QRS', 'غير قابلة للقياس', '0.08s (ضيق وسريع جداً)', '0.0 mV (خط السواء)', 'قصيرة بسبب سرعة النبض'],
                             en: ['Buried inside QRS', 'Not measurable', '0.08s (narrow, very fast)', '0.0 mV (isoelectric line)', 'Short due to fast rate'] },
                 vt:       { ar: ['غائبة (انفصال AV)', 'غير موجودة', 'عريض جداً (>0.14s)', 'معاكسة لـ QRS العريض', 'غير قابلة للقياس'],
+                            en: ['Absent (AV dissociation)', 'None', 'Very wide (>0.14s)', 'Discordant to the wide QRS', 'Not measurable'] },
+                pvt:      { ar: ['غائبة (انفصال AV)', 'غير موجودة', 'عريض جداً (>0.14s)', 'معاكسة لـ QRS العريض', 'غير قابلة للقياس'],
                             en: ['Absent (AV dissociation)', 'None', 'Very wide (>0.14s)', 'Discordant to the wide QRS', 'Not measurable'] },
                 tdp:      { ar: ['غائبة', 'غير موجودة', 'عريض متعدد الأشكال يلتف حول الخط', 'غير قابلة للتمييز', 'QT مطولة قبل البدء (>0.50s)'],
                             en: ['Absent', 'None', 'Wide polymorphic, twisting around baseline', 'Not distinguishable', 'QT prolonged before onset (>0.50s)'] },
@@ -6402,6 +6438,7 @@ function updateDynamicECGMetrics(){
   aflutter:{p:ar?'موجات رفرفة':'Flutter waves',pr:ar?'غير قابل للقياس':'Not measurable',qrs:ar?'حسب التوصيل':'Rate-dependent',st:'حسب الحالة',qt:'متغير / Variable'},
   vfib:{p:ar?'غير موجودة':'Absent',pr:ar?'غير قابل للقياس':'Not measurable',qrs:ar?'لا توجد مركبات منظمة':'No organized QRS',st:ar?'لا توجد قطعة ST قابلة للقياس':'Not measurable',qt:ar?'غير قابل للقياس':'Not measurable'},
   vt:{p:ar?'غالباً منفصلة/غير ظاهرة':'Often dissociated/not visible',pr:ar?'غير ثابت':'Not fixed',qrs:ar?'عريض؛ تقديري >0.12 s':'Wide; illustrative >0.12 s',st:ar?'غير قابل للتفسير القياسي':'Not standardly interpretable',qt:'غير ثابت / Variable'},
+  pvt:{p:ar?'غالباً منفصلة/غير ظاهرة':'Often dissociated/not visible',pr:ar?'غير ثابت':'Not fixed',qrs:ar?'عريض؛ تقديري >0.12 s':'Wide; illustrative >0.12 s',st:ar?'غير قابل للتفسير القياسي':'Not standardly interpretable',qt:'غير ثابت / Variable'},
   tdp:{p:ar?'غير واضحة':'Not distinct',pr:ar?'غير قابل للقياس':'Not measurable',qrs:ar?'عريض ومتغير':'Wide and variable',st:ar?'غير قابل للتفسير القياسي':'Not standardly interpretable',qt:'غير ثابت / Variable'},
   svt:{p:ar?'مدفونة أو غير واضحة':'Buried/not distinct',pr:ar?'غير واضح':'Not clear',qrs:ar?'غالباً ضيق':'Usually narrow',st:ar?'قد يتغير مع السرعة':'Rate-dependent',qt:'متغير / Variable'},
   stemi_ant:{p:'0.09 s',pr:'0.16 s',qrs:'0.08 s',st:ar?'ارتفاع ST في V1–V4 (تمثيلي)':'ST elevation V1–V4 (illustrative)',qt:'قد يتغير / Variable'},
@@ -6531,7 +6568,7 @@ function updateDynamicECGMetrics(){
  // Disable calibration labels for rhythms where P/PR/QRS measurements are not standardly interpretable.
  function updateRhythmCalipers(){
    const sc=(typeof currentScenario==='string')?currentScenario:'';
-   const irregular=['afib','vfib','vt','tdp','svt','aflutter'].includes(sc);
+   const irregular=['afib','vfib','vt','pvt','tdp','svt','aflutter'].includes(sc);
    document.querySelectorAll('#caliper-pr, #caliper-qrs, #caliper-qt, .ecg-caliper, [data-caliper]').forEach(el=>{el.style.opacity=irregular?'0.25':'';el.style.pointerEvents=irregular?'none':'';});
  }
  const prevDraw=window.drawAll2D;
@@ -7211,7 +7248,7 @@ function updateDynamicECGMetrics(){
         // Cat 3: AV Blocks, Bundle Blocks & Escape
         'avb1', 'avb2_1', 'avb2_2', 'avb_highgrade', 'avb3', 'lbbb', 'rbbb', 'junctional', 'ivr',
         // Cat 4: ACLS Arrhythmias
-        'afib', 'aflutter', 'mat', 'svt', 'wpw_afib', 'pvc_ront', 'vt', 'tdp', 'vfib', 'asystole'
+        'afib', 'aflutter', 'mat', 'svt', 'wpw_afib', 'pvc_ront', 'vt', 'pvt', 'tdp', 'vfib', 'asystole'
     ];
 
     // Refine stemi_ant name so the distinction between (Septum + Anterior Wall) vs (Anterior Wall without Septum) is 100% crystal clear
@@ -7511,6 +7548,11 @@ function updateDynamicECGMetrics(){
             ar: 'بروتوكول ACLS (Rhythm #2 & #15): افحص النبض أولاً! (أ) بدون نبض (Pulseless VT) ← يعامل كالرجفان البطيني: ⚡ صدمة غير متزامنة (Defibrillation 120–200J) + CPR + Epinephrine + Amiodarone 300mg. (ب) مع نبض وغير مستقر ← ⚡ صدمة متزامنة (Sync 100J). (ج) مع نبض ومستقر ← Procainamide (20–50 mg/min) أو Amiodarone (150mg على مدى 10 دقائق) أو Lidocaine أو Sotalol.',
             en: 'ACLS Protocol (Rhythm #2 & #15): Check pulse first! (A) Pulseless VT -> ⚡ Unsynchronized Defibrillation (120–200 J) + CPR + Epinephrine + Amiodarone 300 mg. (B) With pulse & Unstable -> ⚡ Sync Cardioversion (100 J). (C) With pulse & Stable -> Procainamide (#13), Amiodarone 150 mg/10m (#2), Lidocaine (#3), or Sotalol (#14).'
         },
+        pvt: {
+            badgeAr: '⚡ تسرع بطيني بلا نبض (DEFIBRILLATE!)', badgeEn: '⚡ Pulseless VT (Shockable — Immediate Defib!)', col: 'rose',
+            ar: 'بروتوكول ACLS (Rhythm #1): تسرع بطيني بلا نبض = توقف قلب قابل للصدمة يعامل كالرجفان البطيني! ⚡ ابدأ CPR فوراً + صدمة غير متزامنة (Defibrillation 120–200J) ← دقيقتان CPR ← الصدمة 2 + Epinephrine 1 mg IV/IO (كل 3–5 دقائق) ← الصدمة 3 + Amiodarone 300 mg IV/IO (والجرعة الثانية 150 mg) أو Lidocaine (1–1.5 mg/kg) ← عالج الأسباب العكسية (5 H\'s & 5 T\'s).',
+            en: 'ACLS Protocol (Rhythm #1): Pulseless VT = shockable cardiac arrest, treated exactly like VFib! ⚡ Start CPR immediately + Unsynchronized Defibrillation (120–200 J) -> 2m CPR -> Shock 2 + Epinephrine 1 mg IV/IO q3–5m -> Shock 3 + Amiodarone 300 mg IV/IO (then 150 mg) or Lidocaine 1–1.5 mg/kg -> Treat reversible 5 H\'s & 5 T\'s.'
+        },
         tdp: {
             badgeAr: '⚡ تورساد دي بوانت (MgSO4 + Defib!)', badgeEn: '⚡ Torsades de Pointes (MgSO4 1–2g IV!)', col: 'rose',
             ar: 'بروتوكول ACLS (Rhythm #3): غير مستقر أو بلا نبض ← ⚡ صدمة كهربائية غير متزامنة فورية (Unsynchronized Defibrillation 200J) + الدواء النوعي الأول: كبريتات المغنيسيوم (MgSO4 1–2 g IV/IO bolus) لإخماد التفريغات المبكرة (EADs)! في الحالات المعندة: تسريع النبض عبر ناظم الخطى (Overdrive Pacing) أو Isoproterenol (2–10 mcg/min) لتقصير فترة QT. ⛔ تجنب الأميودارون والسوتالول لأنهما يطيلان QT!',
@@ -7593,6 +7635,8 @@ function updateDynamicECGMetrics(){
         pvc_ront:      { ar: ['طبيعية في الجيبية وغائبة في الـ PVC', '0.16s في الجيبية فقط', 'تناوب QRS ضيق مع PVC عريض ومبكر', 'معاكسة في الـ PVC', 'ضربة PVC تسقط فوق موجة T (R-on-T)!'],
                          en: ['Normal on sinus; absent on PVC', '0.16s on sinus beats', 'Alternating narrow sinus & wide premature PVC', 'Discordant in PVC', 'PVC strikes peak of T wave (R-on-T)!'] },
         vt:            { ar: ['غائبة أو منفصلة (AV Dissociation)', 'غير قابلة للقياس', 'عريض جداً (≥0.14s) وأحادي الشكل', 'معاكسة لاتجاه QRS', 'غير قابلة للقياس'],
+                         en: ['Absent or dissociated', 'Not measurable', 'Very wide (≥0.14s) monomorphic', 'Discordant to wide QRS', 'Not measurable'] },
+        pvt:           { ar: ['غائبة أو منفصلة (AV Dissociation)', 'غير قابلة للقياس', 'عريض جداً (≥0.14s) وأحادي الشكل', 'معاكسة لاتجاه QRS', 'غير قابلة للقياس'],
                          en: ['Absent or dissociated', 'Not measurable', 'Very wide (≥0.14s) monomorphic', 'Discordant to wide QRS', 'Not measurable'] },
         tdp:           { ar: ['غائبة', 'غير قابلة للقياس', 'عريض متعدد الأشكال يلتف حول خط السواء', 'غير قابلة للتمييز', 'استطالة QT شديدة قبل النوبة (>0.50s)'],
                          en: ['Absent', 'Not measurable', 'Wide polymorphic twisting around baseline', 'Indistinguishable', 'Marked QT prolongation (>0.50s)'] },
@@ -8638,7 +8682,7 @@ function updateDynamicECGMetrics(){
     const MULTI_BEAT_SCENARIOS = [
         'sinus_brady', 'sinus_tachy', 'sinewave', 'tamponade',
         'avb2_1', 'avb2_2', 'avb_highgrade', 'avb3', 'junctional', 'ivr',
-        'afib', 'aflutter', 'mat', 'svt', 'wpw_afib', 'pvc_ront', 'vt', 'tdp', 'vfib', 'asystole'
+        'afib', 'aflutter', 'mat', 'svt', 'wpw_afib', 'pvc_ront', 'vt', 'pvt', 'tdp', 'vfib', 'asystole'
     ];
 
     // Upgrade drawECGPanel so stripMode shows 3200ms (4 to 10+ continuous repeating beats!)
@@ -10039,14 +10083,19 @@ function updateDynamicECGMetrics(){
             return fWaveTrain + qrsSpike;
         }
 
-        // 4. Ventricular Tachycardia (Monomorphic VT — 180 bpm: period = 320ms = 10 wide complexes across 3200ms strip!)
-        if (scenario === 'vt') {
-            const period = 320;
+        // 4. Monomorphic VT / canonical pVT teaching morphology.
+        // pVT has the same ECG morphology as VT; the absent pulse is a clinical/mechanical distinction.
+        // Reference example: University of Toronto, Anesthesia for Medical Students, 4th ed., p.160.
+        if ((scenario === 'vt' || scenario === 'pvt')) {
+            const period = 320; // ~188 bpm: one regular ventricular complex every 320 ms
             const tv = ((absMs % period) + period) % period;
             const pol = (grp === 'avr' || leadId === 'V1' || leadId === 'V2') ? -0.88 : (proj >= -0.1 ? 1.0 : -0.75);
-            // Broad bizarre slurred QRS (width ~140ms) + discordant ST-T wave
-            const wideQRS = gPulse(tv, 95, 32, 1.55) + gPulse(tv, 132, 24, 0.55) - gPulse(tv, 175, 22, 0.45);
-            const discT = -gPulse(tv, 235, 34, 0.58);
+
+            // One dominant broad, uniform ventricular complex (about 140 ms),
+            // with a slurred terminal deflection and a discordant T wave.
+            // This avoids the double-peaked QRS impression of the earlier two-lobed template.
+            const wideQRS = gPulse(tv, 105, 34, 1.55) - gPulse(tv, 164, 19, 0.42);
+            const discT = -gPulse(tv, 236, 32, 0.50);
             return (wideQRS + discT) * pol;
         }
 
@@ -10120,7 +10169,7 @@ function updateDynamicECGMetrics(){
             // 2 full cardiac cycles per 800ms!
             return ((absMs % 400) / 400) * 800;
         }
-        if (sc === 'vt') {
+        if ((sc === 'vt' || sc === 'pvt')) {
             // 2.5 full ventricular cycles per 800ms (period = 320ms)!
             return ((absMs % 320) / 320) * 800;
         }
@@ -10314,7 +10363,7 @@ function updateDynamicECGMetrics(){
         ecgCtx.restore();
 
         // Calipers & Wave Labels (P, Q, R, S, T) when enabled
-        const noCalipers = ['afib', 'vfib', 'vt', 'tdp', 'aflutter', 'svt', 'asystole', 'sinewave', 'wpw_afib', 'mat'].includes(currentScenario);
+        const noCalipers = ['afib', 'vfib', 'vt', 'pvt', 'tdp', 'aflutter', 'svt', 'asystole', 'sinewave', 'wpw_afib', 'mat'].includes(currentScenario);
         const caliperToggle = document.getElementById('toggle-calipers');
         if (caliperToggle && caliperToggle.checked && !noCalipers && !stripMode) {
             const isAr = (currentLang === 'ar');
@@ -10555,7 +10604,7 @@ function updateDynamicECGMetrics(){
                 const ten = window.getMechanicalTension(currentTime, sc) / 100;
                 const pIdx = getPhaseIndex(effT);
 
-                let aSq = (effT >= 90 && effT <= 195 && !['afib', 'vfib', 'vt', 'asystole'].includes(sc))
+                let aSq = (effT >= 90 && effT <= 195 && !['afib', 'vfib', 'vt', 'pvt', 'asystole'].includes(sc))
                     ? 0.16 * Math.sin(((effT - 90) / 105) * Math.PI) : 0;
                 let vSq = (sc === 'vfib') ? 0.05 * Math.sin(currentTime * 0.6) : ten * 0.22;
 
@@ -11344,7 +11393,7 @@ function updateDynamicECGMetrics(){
             };
 
             // Standard PR / QRS / QT brackets anchored fixedly on Beat 1
-            if (!['afib', 'vt', 'tdp', 'aflutter', 'svt', 'sinewave', 'wpw_afib', 'mat'].includes(currentScenario)) {
+            if (!['afib', 'vt', 'pvt', 'tdp', 'aflutter', 'svt', 'sinewave', 'wpw_afib', 'mat'].includes(currentScenario)) {
                 const pStart = (currentScenario === 'avb1') ? 40 : 75;
                 const qrsStart = 215;
                 const qrsEnd = (currentScenario === 'lbbb' || currentScenario === 'rbbb' || currentScenario === 'ivr') ? 315 : 275;
@@ -11835,7 +11884,7 @@ function updateDynamicECGMetrics(){
         let effT = currentTime;
         if (sc === 'svt') effT = ((absT % 266.67) / 266.67) * 800;
         else if (sc === 'sinus_tachy') effT = ((absT % 400) / 400) * 800;
-        else if (sc === 'vt') effT = ((absT % 320) / 320) * 800;
+        else if ((sc === 'vt' || sc === 'pvt')) effT = ((absT % 320) / 320) * 800;
         else if (sc === 'tdp') effT = ((absT % 250) / 250) * 800;
         else if (sc === 'sinus_brady') effT = (absT % 1400 < 800) ? (absT % 1400) : 750;
         else if (sc === 'junctional') effT = (absT % 1250 < 800) ? (absT % 1250) : 750;
@@ -12844,7 +12893,7 @@ function updateDynamicECGMetrics(){
                         drawTag(base + 265, 'IVR', '#be123c', -18);
                     }
                 }
-            } else if (currentScenario === 'vt') {
+            } else if ((currentScenario === 'vt' || currentScenario === 'pvt')) {
                 const period = 320;
                 for (let b = 0; b * period + 160 <= totalMsSpan; b++) {
                     const base = b * period;
@@ -13472,12 +13521,27 @@ window.__isStandaloneECGSimulator = true;
   }
 
   #clinix-v6-sidebar-scroll {
-    overflow-y: auto !important;
-    max-height: calc(100vh - 220px);
+    overflow-y: visible;
+    max-height: none;
+    min-height: 0;
     padding-inline-end: 4px;
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  /* Keep the category deck fixed while allowing the scenario list below it to scroll. */
+  @media (min-width: 1024px) {
+    #clinix-v6-sidebar-col { min-height: 0 !important; }
+    #clinix-v6-sidebar-col > #clinical-categories-deck { flex: 0 0 auto !important; }
+    #clinix-v6-sidebar-scroll {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+    }
   }
 
   #clinix-v6-sidebar-scroll::-webkit-scrollbar { width: 6px; }
@@ -14102,7 +14166,7 @@ window.__isStandaloneECGSimulator = true;
     }
 
     // 15. Monomorphic VT (`vt`): Period 320ms, wide QRS 65..175ms, discordant T 175..280ms
-    if (sc === 'vt') {
+    if ((sc === 'vt' || sc === 'pvt')) {
       const tv = ((absMs % 320) + 320) % 320;
       let effVentT = 680;
       if (tv >= 55 && tv < 175) effVentT = lerpMap(tv, 55, 175, 215, 285);
@@ -14154,7 +14218,7 @@ window.__isStandaloneECGSimulator = true;
       }
       return { ev, base: 'tdp', loops: null };
     }
-    if (sc === 'vt' || sc === 'ivr' || sc === 'sinewave') {
+    if ((sc === 'vt' || sc === 'pvt') || sc === 'ivr' || sc === 'sinewave') {
       E(H.pul(H.P.VT_FOCUS, 200, 235, H.RED, 'vtfocus', 'flare'));
       E(H.bur(H.P.VT_FOCUS, 215, 340, 0.10, 2.8, H.ROSE, 'vtspread'));
       return { ev, base: 'vtfocus', loops: null };
@@ -14287,13 +14351,13 @@ window.__isStandaloneECGSimulator = true;
     // FIX: for these rhythms effVentT is already a beat-normalised time. The legacy base function
     // would re-map it a second time (offset table + age), which cut the beat and made the potential
     // jump to ~+10 mV. Evaluate the single-beat template instead.
-    const tplSc = ['afib','svt','vt','aflutter'].includes(sc) ? 'normal' : sc;
+    const tplSc = ['afib','svt','vt','pvt','aflutter'].includes(sc) ? 'normal' : sc;
     return trueRawGetAP(syncSt.effVentT, tplSc, false);
   };
 
   const trueRawGetTen = window.__rawBaseGetTen || window.getMechanicalTension;
   window.getMechanicalTension = function (t, sc, forLeadSpecific = false) {
-    if (sc === 'pea' || sc === 'asystole' || sc === 'vfib' || sc === 'sinewave') return 0;
+    if (sc === 'pea' || sc === 'asystole' || sc === 'vfib' || sc === 'sinewave' || sc === 'pvt') return 0;
     // FIX: the panel draws the tension CURVE by calling this for t = 0..800 ms. The old code ignored
     // `t` and always used the live time, so the whole curve collapsed into a flat line. Only the
     // sample that really is the live moment may use the live scan time (same logic as the action potential).
@@ -14305,7 +14369,7 @@ window.__isStandaloneECGSimulator = true;
     const syncSt = window.getExactCardiacSyncState(absMs, rawT, sc);
     if (syncSt.isDroppedBeat) return 0;
     // FIX: same double-mapping problem as the action potential for the fast / irregular rhythms.
-    const tplSc = ['afib','svt','vt','aflutter'].includes(sc) ? 'normal' : sc;
+    const tplSc = ['afib','svt','vt','pvt','aflutter'].includes(sc) ? 'normal' : sc;
     return trueRawGetTen(syncSt.effVentT, tplSc, forLeadSpecific);
   };
 
@@ -15175,7 +15239,7 @@ window.__isStandaloneECGSimulator = true;
           drawTag(base + 174, isTall ? 'R (Alt ↑)' : 'R (Alt ↓)', isTall ? '#0284c7' : '#be123c', -16);
           if (base + 335 <= totalMsSpan) drawTag(base + 335, 'T', '#7c3aed', -14);
         }
-      } else if (currentScenario === 'vt') {
+      } else if ((currentScenario === 'vt' || currentScenario === 'pvt')) {
         const period = 320;
         for (let b = 0; b * period + 100 <= totalMsSpan; b++) {
           const base = b * period;
